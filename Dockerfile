@@ -16,6 +16,7 @@ COPY tsconfig.base.json ./
 
 COPY services/profile/package*.json ./services/profile/
 COPY services/profile/jest.config.js ./services/profile/
+COPY services/profile/jest.setup.ts ./services/profile/
 COPY services/profile/tsconfig.json ./services/profile/
 COPY services/profile/jest.setup.ts ./services/profile/
 COPY services/profile/src ./services/profile/src/
@@ -43,14 +44,14 @@ RUN pnpm --filter profile proto:generate
 RUN pnpm --filter @shared/cache-store build
 RUN pnpm --filter @shared/state-store build
 RUN pnpm --filter @shared/timer build
+RUN pnpm --filter @shared/kafka-manager build
+RUN pnpm --filter @shared/persistent-logger build
+RUN pnpm --filter @shared/pg-boss-manager build
 RUN pnpm --filter @shared/logger build
 RUN pnpm --filter @shared/grpc-client-manager build
 RUN pnpm --filter @shared/errors proto:generate
 RUN pnpm --filter @shared/errors build
-RUN pnpm --filter @shared/kafka-manager build
-RUN pnpm --filter @shared/persistent-logger build
 RUN pnpm --filter @shared/otel build
-RUN pnpm --filter @shared/pg-boss-manager build
 
 RUN pnpm --filter profile prisma:generate
 
