@@ -14,12 +14,12 @@ COPY package.json ./
 COPY pnpm-workspace.yaml ./
 COPY tsconfig.base.json ./
 
-COPY services/profile/package*.json ./services/profile/
-COPY services/profile/jest.config.js ./services/profile/
-COPY services/profile/jest.setup.ts ./services/profile/
-COPY services/profile/tsconfig.json ./services/profile/
-COPY services/profile/jest.setup.ts ./services/profile/
-COPY services/profile/src ./services/profile/src/
+COPY services/server/profile/package*.json ./services/server/profile/
+COPY services/server/profile/jest.config.js ./services/server/profile/
+COPY services/server/profile/jest.setup.ts ./services/server/profile/
+COPY services/server/profile/tsconfig.json ./services/server/profile/
+COPY services/server/profile/jest.setup.ts ./services/server/profile/
+COPY services/server/profile/src ./services/server/profile/src/
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -38,7 +38,7 @@ FROM base AS deps
 RUN pnpm fetch
 RUN pnpm install --offline --frozen-lockfile --ignore-scripts
 
-RUN mkdir -p ./services/profile/src/contracts/proto
+RUN mkdir -p ./services/server/profile/src/contracts/proto
 RUN pnpm --filter profile proto:generate
 
 RUN pnpm --filter @shared/logger build
@@ -58,7 +58,7 @@ RUN pnpm --filter profile prisma:generate
 # ---------- DEV ----------
 FROM deps AS dev
 
-COPY services/profile/tsconfig.test.json ./services/profile/
+COPY services/server/profile/tsconfig.test.json ./services/server/profile/
 
 ENV NODE_ENV=development
 
@@ -128,6 +128,6 @@ RUN printf "%s\n" "$VERSION" > VERSION
 
 LABEL org.opencontainers.image.version="$VERSION"
 
-WORKDIR /usr/src/app/services/profile
+WORKDIR /usr/src/app/services/server/profile
 
 CMD ["pnpm", "--filter", "profile", "migrate:deploy"]
