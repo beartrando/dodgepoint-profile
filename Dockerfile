@@ -1,3 +1,4 @@
+
 ARG VERSION=dev
 
 # ---------- BASE ----------
@@ -18,7 +19,6 @@ COPY services/server/profile/package*.json ./services/server/profile/
 COPY services/server/profile/jest.config.js ./services/server/profile/
 COPY services/server/profile/jest.setup.ts ./services/server/profile/
 COPY services/server/profile/tsconfig.json ./services/server/profile/
-COPY services/server/profile/jest.setup.ts ./services/server/profile/
 COPY services/server/profile/src ./services/server/profile/src/
 
 RUN apt-get update \
@@ -82,6 +82,17 @@ RUN pnpm --filter profile build
 
 RUN pnpm --filter profile deploy /deploy --prod
 
+RUN GENERATED_PRISMA_DIR=$(dirname "$(find /usr/src/app/node_modules/.pnpm -path "*/.prisma/client/default.js" | head -1)") \
+    && PRISMA_PKG_DIR=$(find /deploy/node_modules/.pnpm -type d -name client -path "*@prisma*" | head -1) \
+    && NODE_MODULES_DIR=$(dirname "$(dirname "$PRISMA_PKG_DIR")") \
+    && mkdir -p "$NODE_MODULES_DIR/.prisma" \
+    && rm -rf "$NODE_MODULES_DIR/.prisma/client" \
+    && cp -r "$GENERATED_PRISMA_DIR" "$NODE_MODULES_DIR/.prisma/client" \
+    && mkdir -p /deploy/node_modules/.prisma \
+    && rm -rf /deploy/node_modules/.prisma/client \
+    && cp -r "$GENERATED_PRISMA_DIR" /deploy/node_modules/.prisma/client
+
+
 # ---------- PROD ----------
 FROM node:22-slim AS prod
 
@@ -113,7 +124,8 @@ EXPOSE 50051
 CMD ["node", "dist/app.js"]
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-  CMD nc -z localhost 50051 || exit 1
+    CMD nc -z localhost 50051 || exit 1
+
 
 # ---------- PREDEPLOY ----------
 FROM build AS predeploy
