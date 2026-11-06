@@ -143,11 +143,17 @@ RUN apt-get update \
 
 WORKDIR /usr/src/app
 
-COPY --from=build /deploy/dist ./dist
-COPY --from=build /deploy/node_modules ./node_modules
+# Только зависимости workspace, необходимые Prisma CLI
+COPY --from=build /usr/src/app/node_modules ./node_modules
+COPY --from=build /usr/src/app/services/server/profile/node_modules ./services/server/profile/node_modules
+
+# Только схема и миграции
+COPY services/server/profile/src/infrastructure/db/prisma ./services/server/profile/src/infrastructure/db/prisma
 
 RUN printf "%s\n" "$VERSION" > VERSION
 
 LABEL org.opencontainers.image.version="$VERSION"
+
+WORKDIR /usr/src/app/services/server/profile
 
 CMD ["./node_modules/.bin/prisma", "migrate", "deploy", "--schema=src/infrastructure/db/prisma/schema.prisma"]
