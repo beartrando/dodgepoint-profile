@@ -11,6 +11,7 @@ import {NotFoundError} from '@shared/errors';
 import AuthHelper from '../helpers/auth.helper';
 import UpdateUseCase from '../../../application/use-cases/profile/update';
 import {ValidationError} from '@shared/errors';
+import ProfileAvatar from '../../../domain/profile/value-objects/profile-avatar.vo';
 
 jest.mock('../helpers/auth.helper');
 
@@ -172,7 +173,7 @@ describe('ProfileHandler', () => {
         it('should update profile of the token owner', async () => {
             const userId = new UserId('user-123');
             mockAuthService.verifyAccessToken.mockReturnValue(userId);
-            mockUpdateUseCase.execute.mockResolvedValue(ProfileEntity.create({userId}));
+            mockUpdateUseCase.execute.mockResolvedValue(ProfileEntity.create({userId, avatar: new ProfileAvatar('preset:1')}));
 
             const mockCall = {request: {nickname: 'NewName', avatar: 'preset:1'}};
 
@@ -181,7 +182,7 @@ describe('ProfileHandler', () => {
             expect(mockAuthService.verifyAccessToken).toHaveBeenCalled();
             expect(mockUpdateUseCase.execute).toHaveBeenCalledWith(userId, {nickname: 'NewName', avatar: 'preset:1'});
             expect(mockCallback).toHaveBeenCalledWith(null, expect.objectContaining({
-                profile: expect.objectContaining({avatar: ''}),
+                profile: expect.objectContaining({avatar: 'preset:1'}),
             }));
         });
 

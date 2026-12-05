@@ -6,6 +6,7 @@ import ProfileExperience from "./value-objects/profile-experience.vo";
 import UserId from "../user/value-objects/user-id.vo";
 import ProfileAvatar from "./value-objects/profile-avatar.vo";
 import NicknameGenerator from "./services/nickname-generator";
+import AvatarPresetPicker from "./services/avatar-preset-picker";
 
 type ProfileEntityProps = {
     id?: ProfileId;
@@ -36,6 +37,7 @@ export class ProfileEntity {
     static create(
         props: ProfileEntityProps,
         nicknameGenerator: NicknameGenerator = new NicknameGenerator(),
+        avatarPresetPicker: AvatarPresetPicker = new AvatarPresetPicker(),
     ): ProfileEntity {
         const now = new Date();
 
@@ -48,7 +50,7 @@ export class ProfileEntity {
             props.experience ?? new ProfileExperience(0),
             props.createdAt ?? now,
             props.updatedAt ?? now,
-            props.avatar ?? ProfileAvatar.empty(),
+            props.avatar ?? avatarPresetPicker.pick(),
         );
     }
 
