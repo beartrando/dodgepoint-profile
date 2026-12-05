@@ -6,6 +6,7 @@ import ProfileLevel from "../../../domain/profile/value-objects/profile-level.vo
 import ProfileRating from "../../../domain/profile/value-objects/profile-rating.vo";
 import ProfileExperience from "../../../domain/profile/value-objects/profile-experience.vo";
 import UserId from "../../../domain/user/value-objects/user-id.vo";
+import ProfileAvatar from "../../../domain/profile/value-objects/profile-avatar.vo";
 
 export class ProfileProtoMapper {
     static toProto(profile: ProfileEntity): profileProto.ProfileObject {
@@ -17,6 +18,7 @@ export class ProfileProtoMapper {
             level: profile.level.value,
             rating: profile.rating.value,
             experience: profile.experience.value,
+            avatar: profile.avatar.value,
             createdAt: profile.createdAt ?? undefined,
             updatedAt: profile.updatedAt ?? undefined,
         });
@@ -31,6 +33,7 @@ export class ProfileProtoMapper {
             level: new ProfileLevel(profile.level),
             rating: new ProfileRating(profile.rating),
             experience: new ProfileExperience(profile.experience),
+            avatar: new ProfileAvatar(profile.avatar),
             createdAt: profile.createdAt,
             updatedAt: profile.updatedAt,
         });

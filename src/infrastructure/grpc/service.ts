@@ -52,6 +52,7 @@ export class GrpcService {
             getOrCreate: this.profileHandler.getOrCreate.bind(this.profileHandler),
             get: this.profileHandler.get.bind(this.profileHandler),
             getByUser: this.profileHandler.getByUser.bind(this.profileHandler),
+            update: this.profileHandler.update.bind(this.profileHandler),
         });
     }
 
