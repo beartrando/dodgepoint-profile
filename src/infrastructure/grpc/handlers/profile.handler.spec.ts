@@ -9,6 +9,8 @@ import ProfileEntity from '../../../domain/profile/profile.entity';
 import SessionAccessToken from '../../../domain/session/value-objects/session-access-token.vo';
 import {NotFoundError} from '@shared/errors';
 import AuthHelper from '../helpers/auth.helper';
+import UpdateUseCase from '../../../application/use-cases/profile/update';
+import {ValidationError} from '@shared/errors';
 
 jest.mock('../helpers/auth.helper');
 
@@ -18,6 +20,7 @@ describe('ProfileHandler', () => {
     let mockGetOrCreateUseCase: jest.Mocked<GetOrCreateUseCase>;
     let mockGetByUserUseCase: jest.Mocked<GetByUserUseCase>;
     let mockGetUseCase: jest.Mocked<GetUseCase>;
+    let mockUpdateUseCase: jest.Mocked<UpdateUseCase>;
     let mockCallback: jest.Mock;
 
     beforeEach(() => {
@@ -37,11 +40,16 @@ describe('ProfileHandler', () => {
             execute: jest.fn(),
         } as unknown as jest.Mocked<GetUseCase>;
 
+        mockUpdateUseCase = {
+            execute: jest.fn(),
+        } as unknown as jest.Mocked<UpdateUseCase>;
+
         handler = new ProfileHandler(
             mockAuthService,
             mockGetOrCreateUseCase,
             mockGetByUserUseCase,
             mockGetUseCase,
+            mockUpdateUseCase,
         );
 
         (AuthHelper.getAccessToken as jest.Mock).mockReturnValue(new SessionAccessToken('test-token'));
@@ -157,6 +165,35 @@ describe('ProfileHandler', () => {
                 null,
                 expect.objectContaining({error: expect.objectContaining({code: expect.any(Number)})})
             );
+        });
+    });
+
+    describe('update', () => {
+        it('should update profile of the token owner', async () => {
+            const userId = new UserId('user-123');
+            mockAuthService.verifyAccessToken.mockReturnValue(userId);
+            mockUpdateUseCase.execute.mockResolvedValue(ProfileEntity.create({userId}));
+
+            const mockCall = {request: {nickname: 'NewName', avatar: 'preset:1'}};
+
+            await handler.update(mockCall as any, mockCallback);
+
+            expect(mockAuthService.verifyAccessToken).toHaveBeenCalled();
+            expect(mockUpdateUseCase.execute).toHaveBeenCalledWith(userId, {nickname: 'NewName', avatar: 'preset:1'});
+            expect(mockCallback).toHaveBeenCalledWith(null, expect.objectContaining({
+                profile: expect.objectContaining({avatar: ''}),
+            }));
+        });
+
+        it('should return validation error in response body', async () => {
+            mockAuthService.verifyAccessToken.mockReturnValue(new UserId('user-123'));
+            mockUpdateUseCase.execute.mockRejectedValue(new ValidationError('Nickname must be at least 3 characters'));
+
+            await handler.update({request: {nickname: 'a', avatar: ''}} as any, mockCallback);
+
+            expect(mockCallback).toHaveBeenCalledWith(null, expect.objectContaining({
+                error: expect.objectContaining({details: 'Nickname must be at least 3 characters'}),
+            }));
         });
     });
 });

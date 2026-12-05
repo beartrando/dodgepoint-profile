@@ -6,6 +6,7 @@ import ProfileLevel from "../../../domain/profile/value-objects/profile-level.vo
 import ProfileRating from "../../../domain/profile/value-objects/profile-rating.vo";
 import ProfileExperience from "../../../domain/profile/value-objects/profile-experience.vo";
 import UserId from "../../../domain/user/value-objects/user-id.vo";
+import ProfileAvatar from "../../../domain/profile/value-objects/profile-avatar.vo";
 
 type ProfileSaveData = Omit<
     Profile,
@@ -21,6 +22,7 @@ export class ProfileDbMapper {
             level: profile.level.value,
             rating: profile.rating.value,
             experience: profile.experience.value,
+            avatar: profile.avatar.value,
         };
     }
 
@@ -34,6 +36,7 @@ export class ProfileDbMapper {
             new ProfileExperience(profile.experience),
             profile.createdAt,
             profile.updatedAt,
+            new ProfileAvatar(profile.avatar),
         );
     }
 }

@@ -12,6 +12,7 @@ import ProfileProtoMapper from "../mappers/profile.proto.mapper";
 import {NotFoundError} from "@shared/errors";
 import ProfileId from "../../../domain/profile/value-objects/profile-id.vo";
 import UserId from "../../../domain/user/value-objects/user-id.vo";
+import UpdateUseCase from "../../../application/use-cases/profile/update";
 
 
 export class ProfileHandler {
@@ -19,7 +20,8 @@ export class ProfileHandler {
         private readonly authService: AuthService,
         private readonly getOrCreateUseCase: GetOrCreateUseCase,
         private readonly getByUserUseCase: GetByUserUseCase,
-        private readonly getUseCase: GetUseCase
+        private readonly getUseCase: GetUseCase,
+        private readonly updateUseCase: UpdateUseCase,
     ) {
     }
 
@@ -39,6 +41,26 @@ export class ProfileHandler {
 
             callback(null, result);
 
+        } catch (err: any) {
+            logger.log(err);
+            callbackError(callback, err);
+        }
+    }
+
+    async update(
+        call: grpc.ServerUnaryCall<profileProto.UpdateProfileRequest, profileProto.ProfileResponse>,
+        callback: grpc.sendUnaryData<profileProto.ProfileResponse>
+    ) {
+        try {
+            const accessToken = AuthHelper.getAccessToken(call);
+
+            const userId = this.authService.verifyAccessToken(accessToken);
+
+            const {nickname, avatar} = call.request;
+
+            const profile = await this.updateUseCase.execute(userId, {nickname, avatar});
+
+            callback(null, profileProto.ProfileResponse.create({profile: ProfileProtoMapper.toProto(profile)}));
         } catch (err: any) {
             logger.log(err);
             callbackError(callback, err);

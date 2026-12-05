@@ -17,6 +17,7 @@ import GetOrCreateUseCase from "../application/use-cases/profile/get-or-create";
 import GetByUserUseCase from "../application/use-cases/profile/get-by-user";
 import ProfileHandler from "../infrastructure/grpc/handlers/profile.handler";
 import GetUseCase from "../application/use-cases/profile/get";
+import UpdateUseCase from "../application/use-cases/profile/update";
 import UserCreatedConsumer from "../infrastructure/message/consumers/user-created";
 import messageConfig from "../infrastructure/message/configs/message.config";
 import messageProducersConfig from "../infrastructure/message/configs/producers.config";
@@ -44,13 +45,14 @@ function buildApplication() {
 
     const getUseCase = new GetUseCase(profileRepository);
     const getByUserUseCase = new GetByUserUseCase(profileRepository);
+    const updateUseCase = new UpdateUseCase(profileRepository);
 
     const healthUseCase = new HealthUseCase(dbService, messageService, jobService);
     const statusUseCase = new StatusUseCase;
     const livezUseCase = new LivezUseCase;
     const readyzUseCase = new ReadyzUseCase;
 
-    const profileHandler = new ProfileHandler(authService, getOrCreateUseCase, getByUserUseCase, getUseCase);
+    const profileHandler = new ProfileHandler(authService, getOrCreateUseCase, getByUserUseCase, getUseCase, updateUseCase);
     const healthHandler = new HealthHandler(healthUseCase, statusUseCase, livezUseCase, readyzUseCase);
 
     const grpcService = new GrpcService(grpcConfig.port, profileHandler, healthHandler);
