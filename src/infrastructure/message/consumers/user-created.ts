@@ -11,7 +11,14 @@ export class UserCreatedConsumer implements UseCaseInterface<UserObject> {
         // console.log('USER CREATED CONSUMER INSTANCE', this);
     }
 
-    async execute(topic: string, partition: number, message: UserObject): Promise<void> {
+    async execute(topic: string, partition: number, messages: UserObject[]): Promise<void> {
+        // по порядку: ошибка одного сообщения логируется и не мешает остальным
+        for (const message of messages) {
+            await this.handle(message);
+        }
+    }
+
+    private async handle(message: UserObject): Promise<void> {
         try {
 
             // logger.log(message);
