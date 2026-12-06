@@ -1,18 +1,15 @@
 import GetOrCreateUseCase from './get-or-create';
 import ProfileRepository from '../../../domain/profile/profile.repository';
 import ProfileEntity from '../../../domain/profile/profile.entity';
-import JobService from '../../../infrastructure/job/service';
-import ProfileProtoMapper from '../../../infrastructure/grpc/mappers/profile.proto.mapper';
+import ProfileEventsPublisher from '../../ports/profile-events.port';
 import UserId from '../../../domain/user/value-objects/user-id.vo';
 
 describe('GetOrCreateUseCase', () => {
     let useCase: GetOrCreateUseCase;
     let mockProfileRepository: jest.Mocked<ProfileRepository>;
-    let mockJobService: jest.Mocked<JobService>;
-    let mockProfileProtoMapper: jest.Mocked<typeof ProfileProtoMapper>;
+    let mockProfileEvents: jest.Mocked<ProfileEventsPublisher>;
 
     const mockUserId = new UserId('user-123');
-    const profileCreatedTopic = 'profile.created';
 
     beforeEach(() => {
         mockProfileRepository = {
@@ -20,15 +17,11 @@ describe('GetOrCreateUseCase', () => {
             save: jest.fn(),
         } as unknown as jest.Mocked<ProfileRepository>;
 
-        mockJobService = {
-            enqueue: jest.fn(),
-        } as unknown as jest.Mocked<JobService>;
+        mockProfileEvents = {
+            profileCreated: jest.fn().mockResolvedValue(undefined),
+        };
 
-        mockProfileProtoMapper = {
-            toProto: jest.fn().mockReturnValue({id: 'profile-123', userId: 'user-123'}),
-        } as unknown as jest.Mocked<typeof ProfileProtoMapper>;
-
-        useCase = new GetOrCreateUseCase(mockProfileRepository, mockJobService, profileCreatedTopic);
+        useCase = new GetOrCreateUseCase(mockProfileRepository, mockProfileEvents);
     });
 
     afterEach(() => {
@@ -43,21 +36,20 @@ describe('GetOrCreateUseCase', () => {
 
         expect(mockProfileRepository.findByUserId).toHaveBeenCalledWith(mockUserId);
         expect(mockProfileRepository.save).not.toHaveBeenCalled();
-        expect(mockJobService.enqueue).not.toHaveBeenCalled();
+        expect(mockProfileEvents.profileCreated).not.toHaveBeenCalled();
         expect(result).toBe(existingProfile);
     });
 
     it('should create new profile when not found', async () => {
         const newProfile = ProfileEntity.create({userId: mockUserId});
         mockProfileRepository.findByUserId.mockResolvedValue(null);
-        mockProfileRepository.save.mockResolvedValue(undefined);
-        mockJobService.enqueue.mockResolvedValue(undefined);
+        mockProfileRepository.save.mockImplementation(async (profile) => profile);
 
         const result = await useCase.execute(mockUserId);
 
         expect(mockProfileRepository.findByUserId).toHaveBeenCalledWith(mockUserId);
         expect(mockProfileRepository.save).toHaveBeenCalled();
-        expect(mockJobService.enqueue).toHaveBeenCalledWith(profileCreatedTopic, expect.any(Object));
+        expect(mockProfileEvents.profileCreated).toHaveBeenCalledWith(result);
         expect(result).toBeInstanceOf(ProfileEntity);
         expect(result.userId).toEqual(mockUserId);
     });

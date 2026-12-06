@@ -1,14 +1,12 @@
 import ProfileRepository from "../../../domain/profile/profile.repository";
 import ProfileEntity from "../../../domain/profile/profile.entity";
-import JobService from "../../../infrastructure/job/service";
-import ProfileProtoMapper from "../../../infrastructure/grpc/mappers/profile.proto.mapper";
+import ProfileEventsPublisher from "../../ports/profile-events.port";
 import UserId from "../../../domain/user/value-objects/user-id.vo";
 
 export class GetOrCreateUseCase {
     constructor(
         private readonly profileRepository: ProfileRepository,
-        private readonly jobService: JobService,
-        private readonly profileCreatedTopik: string,
+        private readonly profileEvents: ProfileEventsPublisher,
     ) {
     }
 
@@ -24,9 +22,7 @@ export class GetOrCreateUseCase {
 
         await this.profileRepository.save(profile);
 
-        const profileObject = ProfileProtoMapper.toProto(profile);
-
-        this.jobService.enqueue(this.profileCreatedTopik, profileObject);
+        await this.profileEvents.profileCreated(profile);
 
         return profile;
     }

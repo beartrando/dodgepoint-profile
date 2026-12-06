@@ -1,3 +1,5 @@
+import JobProfileEventsPublisher from "../infrastructure/events/job-profile-events.publisher";
+import appConfig from "../infrastructure/app/config";
 import HealthUseCase from "../application/use-cases/health/health";
 import StatusUseCase from "../application/use-cases/health/status";
 import LivezUseCase from "../application/use-cases/health/livez";
@@ -31,7 +33,10 @@ function buildApplication() {
 
     const profileRepository = new PrismaProfileRepository(dbService.client);
 
-    const getOrCreateUseCase = new GetOrCreateUseCase(profileRepository, jobService, messageProducersConfig.profileCreated);
+    const getOrCreateUseCase = new GetOrCreateUseCase(
+        profileRepository,
+        new JobProfileEventsPublisher(jobService, messageProducersConfig.profileCreated),
+    );
 
 
     const userCreatedConsumer = new UserCreatedConsumer(getOrCreateUseCase);
@@ -47,8 +52,8 @@ function buildApplication() {
     const getByUserUseCase = new GetByUserUseCase(profileRepository);
     const updateUseCase = new UpdateUseCase(profileRepository);
 
-    const healthUseCase = new HealthUseCase(dbService, messageService, jobService);
-    const statusUseCase = new StatusUseCase;
+    const healthUseCase = new HealthUseCase(dbService, messageService, jobService, appConfig);
+    const statusUseCase = new StatusUseCase(appConfig);
     const livezUseCase = new LivezUseCase;
     const readyzUseCase = new ReadyzUseCase;
 
