@@ -8,27 +8,24 @@ on:
       - dev
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  merge:
+  push:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: dev
           fetch-depth: 0
+          # Иначе checkout оставит в git-конфиге GITHUB_TOKEN для github.com, и пуш
+          # в базовый репозиторий пойдёт с ним (нет прав на чужой репозиторий), а не с GH_PAT.
+          persist-credentials: false
 
-      - name: Configure Git
+      - name: Push dev to base repository
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Merge dev into uat
-        run: |
-          git fetch origin
-
-          git checkout dev
-          git pull origin dev
-          git push git@github.com:beartrando/auth.git dev
+          git push "https://x-access-token:${GH_PAT}@github.com/beartrando/profile.git" HEAD:refs/heads/dev
