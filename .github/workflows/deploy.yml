@@ -129,4 +129,17 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.GH_PAT }}" \
             https://api.github.com/repos/beartrando/${{ secrets.PROJECT_PREFIX }}-infra/dispatches \
             -d "{\"event_type\":\"service-updated\",\"client_payload\":{\"service\":\"$SERVICE_NAME\",\"repo\":\"${GITHUB_REPOSITORY}\",\"branch\":\"${GITHUB_REF_NAME}\",\"version\":\"${{ needs.determine-version.outputs.version }}\",\"sha\":\"${{ github.sha }}\"}}"
-          
+
+      - name: Write job summary
+        env:
+          VERSION: ${{ needs.determine-version.outputs.version }}
+        run: |
+          echo "## Release Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Parameter | Value |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Version | **${VERSION}** |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Branch | ${GITHUB_REF_NAME} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Repository | ${GITHUB_REPOSITORY} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | \`${GITHUB_SHA}\` |" >> "$GITHUB_STEP_SUMMARY"
+
